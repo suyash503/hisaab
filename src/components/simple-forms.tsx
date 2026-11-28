@@ -1,0 +1,78 @@
+"use client";
+
+import { renameMembers, setupFlat, unlock } from "@/app/actions";
+import type { Member } from "@/db/schema";
+import { useActionState } from "react";
+import { SubmitButton } from "./buttons";
+import { ErrorNote } from "./ui";
+
+const field =
+  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition focus:border-accent";
+
+export function SetupForm() {
+  const [state, action] = useActionState(setupFlat, undefined);
+  return (
+    <form action={action} className="space-y-3">
+      {[1, 2, 3].map((n) => (
+        <div key={n}>
+          <label htmlFor={`name-${n}`} className="mb-1.5 block text-sm font-semibold text-muted">
+            Flatmate {n}
+          </label>
+          <input id={`name-${n}`} name="name" required maxLength={30} autoComplete="off" className={field} />
+        </div>
+      ))}
+      <ErrorNote message={state?.error} />
+      <SubmitButton className="mt-3">Create our flat</SubmitButton>
+    </form>
+  );
+}
+
+export function RenameForm({ members }: { members: Member[] }) {
+  const [state, action] = useActionState(renameMembers, undefined);
+  return (
+    <form action={action} className="space-y-3">
+      {members.map((m, i) => (
+        <div key={m.id}>
+          <input type="hidden" name="id" value={m.id} />
+          <label htmlFor={`rename-${m.id}`} className="sr-only">
+            Flatmate {i + 1}
+          </label>
+          <input
+            id={`rename-${m.id}`}
+            name="name"
+            required
+            maxLength={30}
+            defaultValue={m.name}
+            autoComplete="off"
+            className={field}
+          />
+        </div>
+      ))}
+      <ErrorNote message={state?.error} />
+      <SubmitButton>Save names</SubmitButton>
+    </form>
+  );
+}
+
+export function UnlockForm() {
+  const [state, action] = useActionState(unlock, undefined);
+  return (
+    <form action={action} className="space-y-3">
+      <label htmlFor="pin" className="sr-only">
+        Flat code
+      </label>
+      <input
+        id="pin"
+        name="pin"
+        type="password"
+        required
+        autoFocus
+        autoComplete="current-password"
+        placeholder="Flat code"
+        className={`${field} text-center text-xl tracking-widest`}
+      />
+      <ErrorNote message={state?.error} />
+      <SubmitButton>Open</SubmitButton>
+    </form>
+  );
+}
