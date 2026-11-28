@@ -1,5 +1,5 @@
 // Applies the SQL migrations in ./drizzle to the production database.
-// Runs on every Vercel deploy (see "vercel-build" in package.json) before `next build`.
+// Runs as the first step of `npm run build` (so on every Vercel deploy) before `next build`.
 // Locally there's nothing to do: the PGlite database migrates itself when the app opens it.
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";

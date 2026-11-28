@@ -75,7 +75,7 @@ npm run lint && npm run typecheck && npm run build
 1. Import this repo into [Vercel](https://vercel.com/new).
 2. In the project's **Storage** tab, create a **Neon Postgres** database and connect it. This sets `DATABASE_URL`.
 3. Optional: add a `FLAT_PIN` environment variable to lock the app behind a flat code.
-4. Deploy. `vercel-build` applies the database migrations, then builds.
+4. Deploy. `npm run build` applies the database migrations, then builds.
 
 Share the URL with your flatmates. Each one opens it, picks their name, and adds it to their home screen.
 
