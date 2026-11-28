@@ -13,14 +13,25 @@ export function WelcomePopup() {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
     let seen = false;
     try {
       seen = sessionStorage.getItem(SEEN_KEY) === "1";
-      sessionStorage.setItem(SEEN_KEY, "1");
     } catch {
       // storage blocked (private mode): just show it
     }
-    if (!seen) ref.current?.showModal();
+    if (seen) return;
+    // Only count it as seen once it's actually dismissed. A first visit redirects
+    // (home → setup / who) and a reload there must not swallow the pop-up.
+    const markSeen = () => {
+      try {
+        sessionStorage.setItem(SEEN_KEY, "1");
+      } catch {}
+    };
+    dialog.addEventListener("close", markSeen);
+    if (!dialog.open) dialog.showModal();
+    return () => dialog.removeEventListener("close", markSeen);
   }, []);
 
   const close = () => ref.current?.close();
