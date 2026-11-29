@@ -47,6 +47,8 @@ const rows: [number, string, string, number, number[], string][] = [
 ];
 
 // Last month's hisaab was cleared on the 28th; this month's is still open.
+// (The migration already opened an empty first hisaab; replace it with these two.)
+await db.delete(periods);
 const at = (d: string) => new Date(`${d}T09:00:00+05:30`);
 const [lastMonth] = await db.insert(periods).values({ startedAt: at(day(-28)), closedAt: at(day(0)), closedBy: k.id }).returning();
 const [thisMonth] = await db.insert(periods).values({ startedAt: at(day(0)) }).returning();

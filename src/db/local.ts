@@ -9,9 +9,9 @@ import * as schema from "./schema";
 export const LOCAL_DB_DIR = path.join(process.cwd(), ".data", "pglite");
 
 /** Opens the local PGlite database and brings its schema up to date. */
-export async function openLocalDb(): Promise<DB> {
-  mkdirSync(LOCAL_DB_DIR, { recursive: true }); // PGlite won't create missing parent folders
-  const client = new PGlite(LOCAL_DB_DIR);
+export async function openLocalDb(dir: string = LOCAL_DB_DIR): Promise<DB> {
+  mkdirSync(dir, { recursive: true }); // PGlite won't create missing parent folders
+  const client = new PGlite(dir);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
   // Both drivers expose the same query builder, so the rest of the app treats them alike.
