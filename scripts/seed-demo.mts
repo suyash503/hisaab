@@ -2,10 +2,10 @@
 // Usage: stop `npm run dev`, then `npm run seed:demo`. It wipes ./.data first.
 // Refuses to run when DATABASE_URL is set, so it can never touch the real flat's data.
 import { rmSync } from "node:fs";
-import { expenses, expenseShares, members, settlements } from "../src/db/schema";
+import { expenses, expenseShares, members, periods, settlements } from "../src/db/schema";
 import { LOCAL_DB_DIR, openLocalDb } from "../src/db/local";
 import { cycleFor, parseISODate, todayIST, toISODate } from "../src/lib/cycle";
-import { splitEqually } from "../src/lib/ledger";
+import { netBalances, simplifyDebts, splitEqually, type LedgerExpense } from "../src/lib/ledger";
 
 if (process.env.DATABASE_URL) {
   console.error("DATABASE_URL is set. The demo seed only runs against the local PGlite database.");
@@ -46,20 +46,37 @@ const rows: [number, string, string, number, number[], string][] = [
   [180, "food", "Chai & samosa run", k.id, [r.id, k.id], day(1)],
 ];
 
+// Last month's hisaab was cleared on the 28th; this month's is still open.
+const at = (d: string) => new Date(`${d}T09:00:00+05:30`);
+const [lastMonth] = await db.insert(periods).values({ startedAt: at(day(-28)), closedAt: at(day(0)), closedBy: k.id }).returning();
+const [thisMonth] = await db.insert(periods).values({ startedAt: at(day(0)) }).returning();
+
+const lastMonthLedger: LedgerExpense[] = [];
 for (const [rupees, category, item, paidBy, split, spentOn] of rows) {
   const amountPaise = Math.round(rupees * 100);
+  const periodId = spentOn < day(0) ? lastMonth.id : thisMonth.id;
+  const shares = splitEqually(amountPaise, split);
   const [e] = await db
     .insert(expenses)
-    .values({ amountPaise, category, item, paidBy, spentOn, createdBy: paidBy, updatedBy: paidBy })
+    .values({ amountPaise, category, item, paidBy, spentOn, periodId, createdBy: paidBy, updatedBy: paidBy })
     .returning();
-  await db.insert(expenseShares).values(splitEqually(amountPaise, split).map((s) => ({ ...s, expenseId: e.id })));
+  await db.insert(expenseShares).values(shares.map((s) => ({ ...s, expenseId: e.id })));
+  if (periodId === lastMonth.id) lastMonthLedger.push({ paidBy, amountPaise, shares });
 }
 
-// Last month Kabir paid the least, so on hisaab day (the 28th) he squared up with both.
-await db.insert(settlements).values([
-  { fromMember: k.id, toMember: a.id, amountPaise: 1_000_00, settledOn: day(0), createdBy: k.id, updatedBy: k.id },
-  { fromMember: k.id, toMember: r.id, amountPaise: 450_00, settledOn: day(0), createdBy: k.id, updatedBy: k.id },
-]);
+// Clearing last month's hisaab recorded exactly who paid whom.
+const transfers = simplifyDebts(netBalances([a.id, r.id, k.id], lastMonthLedger, []));
+await db.insert(settlements).values(
+  transfers.map((t) => ({
+    fromMember: t.from,
+    toMember: t.to,
+    amountPaise: t.amountPaise,
+    settledOn: day(0),
+    periodId: lastMonth.id,
+    createdBy: k.id,
+    updatedBy: k.id,
+  })),
+);
 
-console.log(`Seeded ${rows.length} expenses and 2 payments for Aman, Rohan and Kabir.`);
+console.log(`Seeded ${rows.length} expenses, ${transfers.length} payments and 2 hisaabs (1 cleared, 1 open).`);
 process.exit(0);

@@ -8,6 +8,13 @@
       "when": 1795899735902,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795940882196,
+      "tag": "0001_hisaab_periods_and_soft_delete",
+      "breakpoints": true
     }
   ]
 }

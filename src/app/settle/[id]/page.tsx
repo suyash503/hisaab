@@ -52,7 +52,7 @@ async function EditSettlement({ params, searchParams }: PageProps<"/settle/[id]"
       <form action={deleteSettlement} className="mt-4">
         <input type="hidden" name="id" value={s.id} />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <DeleteButton label="Delete payment" confirmText="Delete this payment? Balances will go back to before it." />
+        <DeleteButton label="Delete payment" confirmText="Delete this payment? It moves to Recently deleted in Settings, where you can restore it." />
       </form>
     </>
   );

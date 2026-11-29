@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { cycleFor, cycleLabel, dayLabel, daysLeft, isISODate, shiftCycle, todayIST } from "./cycle";
+import {
+  addDays,
+  cycleFor,
+  cycleLabel,
+  dayLabel,
+  daysBetween,
+  daysLeft,
+  hisaabDueDate,
+  isISODate,
+  shiftCycle,
+  shortDate,
+  todayIST,
+} from "./cycle";
 
 describe("cycleFor", () => {
   it("the 28th starts a new cycle", () => {
@@ -39,6 +51,27 @@ describe("shiftCycle", () => {
     expect(shiftCycle(c, -1)).toEqual({ start: "2026-11-28", end: "2026-12-27" });
     expect(shiftCycle(c, 1)).toEqual({ start: "2027-01-28", end: "2027-02-27" });
     expect(shiftCycle(c, -12).start).toBe("2025-12-28");
+  });
+});
+
+describe("hisaabDueDate", () => {
+  it("is the next 28th whether the last hisaab was cleared on time, early or late", () => {
+    expect(hisaabDueDate("2026-11-28")).toBe("2026-12-28"); // on time
+    expect(hisaabDueDate("2026-11-27")).toBe("2026-12-28"); // a day early
+    expect(hisaabDueDate("2026-12-02")).toBe("2026-12-28"); // 4 days late
+    expect(hisaabDueDate("2026-12-20")).toBe("2026-12-28"); // cleared mid-month, due 8 days later
+    expect(hisaabDueDate("2026-12-22")).toBe("2027-01-28"); // less than a week to go: skip to next
+  });
+
+  it("counts days between dates across months", () => {
+    expect(daysBetween("2026-11-28", "2026-12-28")).toBe(30);
+    expect(daysBetween("2026-12-30", "2026-12-28")).toBe(-2);
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("formats short dates", () => {
+    expect(shortDate("2026-11-28", "2026-11-29")).toBe("28 Nov");
+    expect(shortDate("2027-01-02", "2026-11-29")).toBe("2 Jan 2027");
   });
 });
 

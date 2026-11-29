@@ -1,6 +1,6 @@
 "use client";
 
-import { renameMembers, setupFlat, unlock } from "@/app/actions";
+import { clearHisaab, renameMembers, setupFlat, unlock } from "@/app/actions";
 import type { Member } from "@/db/schema";
 import { useActionState } from "react";
 import { SubmitButton } from "./buttons";
@@ -50,6 +50,23 @@ export function RenameForm({ members }: { members: Member[] }) {
       ))}
       <ErrorNote message={state?.error} />
       <SubmitButton>Save names</SubmitButton>
+    </form>
+  );
+}
+
+export function ClearHisaabForm({ periodId, hasDebts }: { periodId: number; hasDebts: boolean }) {
+  const [state, action] = useActionState(clearHisaab, undefined);
+  return (
+    <form
+      action={action}
+      className="space-y-3"
+      onSubmit={(e) => {
+        if (!window.confirm("Clear this hisaab and start a fresh one?")) e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="periodId" value={periodId} />
+      <ErrorNote message={state?.error} />
+      <SubmitButton>{hasDebts ? "Everyone's paid, clear hisaab" : "Clear hisaab"}</SubmitButton>
     </form>
   );
 }

@@ -1,23 +1,24 @@
 import { EntryList } from "@/components/entry-list";
 import { SpendSummary } from "@/components/spend-summary";
-import { Card, Money, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
+import { Card, Money, nameOf, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { CATEGORIES } from "@/lib/categories";
-import { cycleFor, cycleLabel, isISODate, shiftCycle, todayIST } from "@/lib/cycle";
-import { getEarliestDate, getExpensesBetween, getSettlementsBetween } from "@/lib/data";
+import { todayIST } from "@/lib/cycle";
+import { getExpensesInPeriod, getOpenPeriod, getPeriods, getSettlementsInPeriod } from "@/lib/data";
+import { periodLabel } from "@/lib/period";
 import { spendByMember } from "@/lib/ledger";
 import { getViewer } from "@/lib/viewer";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-export const metadata: Metadata = { title: "Months" };
+export const metadata: Metadata = { title: "History" };
 
 export default function HistoryPage(props: PageProps<"/history">) {
   return (
     <>
-      <PageHeader title="Months" />
+      <PageHeader title="History" />
       <Suspense fallback={<PageSkeleton />}>
         <History {...props} />
       </Suspense>
@@ -29,21 +30,25 @@ async function History({ searchParams }: PageProps<"/history">) {
   await connection();
   const { me, members } = await getViewer();
   const today = todayIST();
-  const current = cycleFor(today);
+  const q = await searchParams;
 
-  const asked = (await searchParams).cycle;
-  let cycle = typeof asked === "string" && isISODate(asked) ? cycleFor(asked) : current;
-  if (cycle.start > current.start) cycle = current;
+  await getOpenPeriod(); // a brand-new flat has one open hisaab to show
+  const all = await getPeriods(); // newest first
+  const asked = Number(q.period);
+  const index = Math.max(
+    0,
+    all.findIndex((p) => p.id === asked),
+  );
+  const period = all[index];
+  const older = all[index + 1] ?? null;
+  const newer = index > 0 ? all[index - 1] : null;
+  const isCurrent = period.closedAt === null;
+  const justCleared = q.cleared === "1";
 
-  const [expenses, settlements, earliest] = await Promise.all([
-    getExpensesBetween(cycle.start, cycle.end),
-    getSettlementsBetween(cycle.start, cycle.end),
-    getEarliestDate(),
+  const [expenses, settlements] = await Promise.all([
+    getExpensesInPeriod(period.id),
+    getSettlementsInPeriod(period.id),
   ]);
-  const oldest = earliest ? cycleFor(earliest) : current;
-  const prev = cycle.start > oldest.start ? shiftCycle(cycle, -1) : null;
-  const next = cycle.start < current.start ? shiftCycle(cycle, 1) : null;
-  const isCurrent = cycle.start === current.start;
 
   const ids = members.map((m) => m.id);
   const spend = spendByMember(ids, expenses);
@@ -54,16 +59,17 @@ async function History({ searchParams }: PageProps<"/history">) {
     .filter((c) => c.paise > 0)
     .sort((a, b) => b.paise - a.paise);
   const top = byCategory[0]?.paise ?? 0;
-  const returnTo = isCurrent ? "/history" : `/history?cycle=${cycle.start}`;
+  const returnTo = `/history?period=${period.id}`;
+  const href = (p: { id: number; closedAt: Date | null }) => (p.closedAt ? `/history?period=${p.id}` : "/history");
 
   const navBtn =
     "grid size-10 place-items-center rounded-full border border-line bg-card text-ink transition hover:bg-card-2";
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Choose month" className="flex items-center justify-between gap-2">
-        {prev ? (
-          <Link href={`/history?cycle=${prev.start}`} className={navBtn} aria-label="Previous month">
+      <nav aria-label="Choose hisaab" className="flex items-center justify-between gap-2">
+        {older ? (
+          <Link href={href(older)} className={navBtn} aria-label="Older hisaab">
             <ChevronLeft className="size-5" />
           </Link>
         ) : (
@@ -72,15 +78,15 @@ async function History({ searchParams }: PageProps<"/history">) {
           </span>
         )}
         <div className="text-center">
-          <p className="text-lg font-semibold">{cycleLabel(cycle, today)}</p>
-          <p className="text-xs text-muted">{isCurrent ? "Current month, still running" : "Closed on the 28th"}</p>
+          <p className="text-lg font-semibold">{periodLabel(period, today)}</p>
+          <p className="text-xs text-muted">
+            {isCurrent
+              ? "Current hisaab, still open"
+              : `Cleared by ${nameOf(members, period.closedBy, me.id)}`}
+          </p>
         </div>
-        {next ? (
-          <Link
-            href={next.start === current.start ? "/history" : `/history?cycle=${next.start}`}
-            className={navBtn}
-            aria-label="Next month"
-          >
+        {newer ? (
+          <Link href={href(newer)} className={navBtn} aria-label="Newer hisaab">
             <ChevronRight className="size-5" />
           </Link>
         ) : (
@@ -89,6 +95,12 @@ async function History({ searchParams }: PageProps<"/history">) {
           </span>
         )}
       </nav>
+
+      {justCleared && !isCurrent && (
+        <p className="flex items-center gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium text-accent">
+          <CheckCircle2 className="size-4" /> Hisaab cleared. A fresh one has started on the home screen.
+        </p>
+      )}
 
       <Card>
         <SpendSummary members={members} meId={me.id} spend={spend} />
@@ -124,7 +136,7 @@ async function History({ searchParams }: PageProps<"/history">) {
           settlements={settlements}
           today={today}
           returnTo={returnTo}
-          empty="Nothing was recorded this month."
+          empty="Nothing was recorded in this hisaab."
         />
       </div>
     </div>

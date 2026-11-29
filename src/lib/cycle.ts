@@ -94,6 +94,35 @@ export function dayLabel(date: ISODate, today: ISODate = todayIST()): string {
   return `${weekday}, ${day} ${MONTHS[month - 1]}${year !== t.year ? ` ${year}` : ""}`;
 }
 
+export function addDays(date: ISODate, days: number): ISODate {
+  const { year, month, day } = parseISODate(date);
+  return toISODate(year, month, day + days);
+}
+
+/** Whole days from a to b (positive when b is later). */
+export function daysBetween(a: ISODate, b: ISODate): number {
+  const ms = (d: ISODate) => {
+    const { year, month, day } = parseISODate(d);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((ms(b) - ms(a)) / 86_400_000);
+}
+
+/**
+ * When a hisaab that started on `start` is due: the first 28th at least a week later.
+ * Cleared on time (28 Nov), a day early (27 Nov) or late (2 Dec), the next one is due 28 Dec.
+ * The hisaab doesn't close by itself on that day: it stays open until someone clears it.
+ */
+export function hisaabDueDate(start: ISODate): ISODate {
+  return addDays(cycleFor(addDays(start, 7)).end, 1);
+}
+
+/** "28 Nov", with the year only when it isn't the current one. */
+export function shortDate(date: ISODate, today: ISODate = todayIST()): string {
+  const { year, month, day } = parseISODate(date);
+  return `${day} ${MONTHS[month - 1]}${year !== parseISODate(today).year ? ` ${year}` : ""}`;
+}
+
 /** Whole days left in the cycle, counting today. */
 export function daysLeft(cycle: Cycle, today: ISODate): number {
   const ms = (d: ISODate) => {

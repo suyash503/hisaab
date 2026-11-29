@@ -1,7 +1,7 @@
 import "server-only";
-import { asc, between, desc, eq, inArray, sql } from "drizzle-orm";
-import { getDb } from "@/db";
-import { expenses, expenseShares, members, settlements } from "@/db/schema";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { getDb, type DB } from "@/db";
+import { expenses, expenseShares, members, periods, settlements, type Period } from "@/db/schema";
 import type { ISODate } from "./cycle";
 import { emptyTotals, netFromTotals, type MemberId, type MemberTotals, type Share } from "./ledger";
 
@@ -10,27 +10,67 @@ export async function getMembers() {
   return db.select().from(members).orderBy(asc(members.position), asc(members.id));
 }
 
+// ---------- hisaab periods ----------
+
+/**
+ * The hisaab currently running. There is always exactly one: if none exists yet
+ * (brand-new flat) it is opened here. The partial unique index on periods makes a
+ * race between two phones harmless: the loser's insert is ignored.
+ */
+export async function getOpenPeriod(): Promise<Period> {
+  const db = await getDb();
+  const find = () => db.select().from(periods).where(isNull(periods.closedAt)).limit(1);
+  const [open] = await find();
+  if (open) return open;
+  await db.insert(periods).values({}).onConflictDoNothing();
+  const [created] = await find();
+  return created;
+}
+
+/** Every hisaab, newest first. */
+export async function getPeriods(): Promise<Period[]> {
+  const db = await getDb();
+  return db.select().from(periods).orderBy(desc(periods.id));
+}
+
+// ---------- balances ----------
+
 /**
  * Lifetime net balance per member, summed in the database rather than by loading
- * every row, so it stays fast no matter how many years of hisaab pile up.
+ * every row. Deleted entries don't count. Lifetime (not per hisaab) on purpose:
+ * anything not paid back simply carries over.
  */
-export async function getNetBalances(memberIds: MemberId[]): Promise<Map<MemberId, number>> {
-  const db = await getDb();
+export async function getNetBalances(
+  memberIds: MemberId[],
+  /** Pass a transaction to read balances inside it (e.g. while clearing a hisaab). */
+  executor?: Pick<DB, "select">,
+): Promise<Map<MemberId, number>> {
+  const db = executor ?? (await getDb());
   const total = (col: Parameters<typeof sql>[1]) => sql<number>`coalesce(sum(${col}), 0)`.mapWith(Number);
+  const liveExpense = isNull(expenses.deletedAt);
+  const liveSettlement = isNull(settlements.deletedAt);
 
   const [paid, shares, sent, received] = await Promise.all([
-    db.select({ id: expenses.paidBy, paise: total(expenses.amountPaise) }).from(expenses).groupBy(expenses.paidBy),
+    db
+      .select({ id: expenses.paidBy, paise: total(expenses.amountPaise) })
+      .from(expenses)
+      .where(liveExpense)
+      .groupBy(expenses.paidBy),
     db
       .select({ id: expenseShares.memberId, paise: total(expenseShares.sharePaise) })
       .from(expenseShares)
+      .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
+      .where(liveExpense)
       .groupBy(expenseShares.memberId),
     db
       .select({ id: settlements.fromMember, paise: total(settlements.amountPaise) })
       .from(settlements)
+      .where(liveSettlement)
       .groupBy(settlements.fromMember),
     db
       .select({ id: settlements.toMember, paise: total(settlements.amountPaise) })
       .from(settlements)
+      .where(liveSettlement)
       .groupBy(settlements.toMember),
   ]);
 
@@ -49,6 +89,8 @@ export async function getNetBalances(memberIds: MemberId[]): Promise<Map<MemberI
   return netFromTotals(totals);
 }
 
+// ---------- entries ----------
+
 export interface ExpenseRow {
   id: number;
   amountPaise: number;
@@ -60,6 +102,9 @@ export interface ExpenseRow {
   updatedBy: MemberId | null;
   createdAt: Date;
   updatedAt: Date;
+  periodId: number;
+  deletedAt: Date | null;
+  deletedBy: MemberId | null;
   shares: Share[];
 }
 
@@ -84,44 +129,75 @@ async function attachShares(rows: Omit<ExpenseRow, "shares">[]): Promise<Expense
   return rows.map((r) => ({ ...r, shares: byExpense.get(r.id) ?? [] }));
 }
 
-/** Every expense dated within [from, to], newest first. */
-export async function getExpensesBetween(from: ISODate, to: ISODate): Promise<ExpenseRow[]> {
+/** Every (not deleted) expense in a hisaab, newest first. */
+export async function getExpensesInPeriod(periodId: number): Promise<ExpenseRow[]> {
   const db = await getDb();
   const rows = await db
     .select()
     .from(expenses)
-    .where(between(expenses.spentOn, from, to))
+    .where(and(eq(expenses.periodId, periodId), isNull(expenses.deletedAt)))
     .orderBy(desc(expenses.spentOn), desc(expenses.id));
   return attachShares(rows);
 }
 
-export async function getExpense(id: number): Promise<ExpenseRow | null> {
-  const db = await getDb();
-  const rows = await db.select().from(expenses).where(eq(expenses.id, id));
-  const [row] = await attachShares(rows);
-  return row ?? null;
-}
-
-export async function getSettlementsBetween(from: ISODate, to: ISODate) {
+export async function getSettlementsInPeriod(periodId: number) {
   const db = await getDb();
   return db
     .select()
     .from(settlements)
-    .where(between(settlements.settledOn, from, to))
+    .where(and(eq(settlements.periodId, periodId), isNull(settlements.deletedAt)))
     .orderBy(desc(settlements.settledOn), desc(settlements.id));
+}
+
+/** One expense, or null if it doesn't exist or was deleted. */
+export async function getExpense(id: number): Promise<ExpenseRow | null> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(expenses)
+    .where(and(eq(expenses.id, id), isNull(expenses.deletedAt)));
+  const [row] = await attachShares(rows);
+  return row ?? null;
 }
 
 export async function getSettlement(id: number) {
   const db = await getDb();
-  const [row] = await db.select().from(settlements).where(eq(settlements.id, id));
+  const [row] = await db
+    .select()
+    .from(settlements)
+    .where(and(eq(settlements.id, id), isNull(settlements.deletedAt)));
   return row ?? null;
 }
 
-/** The oldest date anything was recorded on, so History knows how far back to go. */
-export async function getEarliestDate(): Promise<ISODate | null> {
+/** Recently deleted entries, newest deletion first, so they can be restored. */
+export async function getDeleted(limit = 30) {
   const db = await getDb();
-  const [e] = await db.select({ d: sql<string | null>`min(${expenses.spentOn})::text` }).from(expenses);
-  const [s] = await db.select({ d: sql<string | null>`min(${settlements.settledOn})::text` }).from(settlements);
-  const dates = [e?.d, s?.d].filter((d): d is string => Boolean(d));
-  return dates.length ? dates.sort()[0] : null;
+  const [deletedExpenses, deletedSettlements] = await Promise.all([
+    db
+      .select()
+      .from(expenses)
+      .where(isNotNull(expenses.deletedAt))
+      .orderBy(desc(expenses.deletedAt))
+      .limit(limit),
+    db
+      .select()
+      .from(settlements)
+      .where(isNotNull(settlements.deletedAt))
+      .orderBy(desc(settlements.deletedAt))
+      .limit(limit),
+  ]);
+  return { expenses: deletedExpenses, settlements: deletedSettlements };
+}
+
+/** Everything in the database, deleted rows included: the backup download. */
+export async function getEverything() {
+  const db = await getDb();
+  const [m, p, e, sh, s] = await Promise.all([
+    db.select().from(members).orderBy(asc(members.id)),
+    db.select().from(periods).orderBy(asc(periods.id)),
+    db.select().from(expenses).orderBy(asc(expenses.id)),
+    db.select().from(expenseShares).orderBy(asc(expenseShares.expenseId), asc(expenseShares.memberId)),
+    db.select().from(settlements).orderBy(asc(settlements.id)),
+  ]);
+  return { members: m, periods: p, expenses: e, expenseShares: sh, settlements: s };
 }

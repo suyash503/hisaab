@@ -4,11 +4,11 @@ import { ArrowLeftRight, CalendarRange, House, Plus, Settings } from "lucide-rea
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const HIDDEN_ON = ["/setup", "/who", "/unlock", "/add", "/expense", "/settle"];
+const HIDDEN_ON = ["/setup", "/who", "/unlock", "/add", "/expense", "/settle", "/clear"];
 
 const items = [
   { href: "/", label: "Home", icon: House },
-  { href: "/history", label: "Months", icon: CalendarRange },
+  { href: "/history", label: "History", icon: CalendarRange },
   { href: "/add", label: "Add", icon: Plus, primary: true },
   { href: "/settle", label: "Settle", icon: ArrowLeftRight },
   { href: "/settings", label: "Settings", icon: Settings },

@@ -1,11 +1,12 @@
 import { EntryList } from "@/components/entry-list";
 import { SpendSummary } from "@/components/spend-summary";
 import { Avatar, Card, Money, nameOf, PageSkeleton, SectionTitle } from "@/components/ui";
-import { cycleFor, cycleLabel, daysLeft, todayIST } from "@/lib/cycle";
-import { getExpensesBetween, getNetBalances, getSettlementsBetween } from "@/lib/data";
+import { shortDate, todayIST } from "@/lib/cycle";
+import { getExpensesInPeriod, getNetBalances, getOpenPeriod, getSettlementsInPeriod } from "@/lib/data";
 import { simplifyDebts, spendByMember } from "@/lib/ledger";
 import { getViewer } from "@/lib/viewer";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { periodDates, dueStatus } from "@/lib/period";
+import { ArrowRight, CheckCircle2, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -18,34 +19,31 @@ export default function HomePage() {
   );
 }
 
-function hisaabDayText(left: number): string {
-  if (left === 1) return "Hisaab day tomorrow";
-  return `${left} days to hisaab day`;
-}
-
 async function Home() {
   await connection(); // always fresh: this is live money data
   const { me, members } = await getViewer();
   const today = todayIST();
-  const cycle = cycleFor(today);
   const ids = members.map((m) => m.id);
+  // The open hisaab: it stays here, however late, until someone presses "Clear hisaab".
+  const period = await getOpenPeriod();
+  const { start } = periodDates(period);
+  const due = dueStatus(period, today);
 
   const [net, monthExpenses, monthSettlements] = await Promise.all([
     getNetBalances(ids),
-    getExpensesBetween(cycle.start, cycle.end),
-    getSettlementsBetween(cycle.start, cycle.end),
+    getExpensesInPeriod(period.id),
+    getSettlementsInPeriod(period.id),
   ]);
   const spend = spendByMember(ids, monthExpenses);
   const transfers = simplifyDebts(net);
   const myNet = net.get(me.id) ?? 0;
-  const left = daysLeft(cycle, today);
 
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Hisaab</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{cycleLabel(cycle, today)}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Since {shortDate(start, today)}</h1>
         </div>
         <Link
           href="/who"
@@ -58,8 +56,12 @@ async function Home() {
       </header>
 
       <Card>
-        <SectionTitle aside={<span className="text-xs text-muted">{hisaabDayText(left)}</span>}>
-          This month so far
+        <SectionTitle
+          aside={
+            <span className={`text-xs ${due.overdue ? "font-semibold text-owe" : "text-muted"}`}>{due.text}</span>
+          }
+        >
+          This hisaab so far
         </SectionTitle>
         <SpendSummary members={members} meId={me.id} spend={spend} />
       </Card>
@@ -104,17 +106,29 @@ async function Home() {
             ))}
           </ul>
         )}
+        {(monthExpenses.length > 0 || monthSettlements.length > 0) && (
+          <Link
+            href="/clear"
+            className={`mt-4 flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
+              due.overdue || due.days === 0
+                ? "border-accent bg-accent-soft text-accent"
+                : "border-line text-muted hover:text-ink"
+            }`}
+          >
+            <ClipboardCheck className="size-4" /> Clear hisaab
+          </Link>
+        )}
       </Card>
 
       <div>
         <SectionTitle
           aside={
             <Link href="/history" className="text-sm font-medium text-accent">
-              All months
+              Past hisaabs
             </Link>
           }
         >
-          This month&apos;s entries
+          This hisaab&apos;s entries
         </SectionTitle>
         <EntryList
           members={members}
@@ -125,7 +139,7 @@ async function Home() {
           returnTo="/"
           empty={
             <>
-              Nothing added since the 28th.
+              Nothing added since {shortDate(start, today)}.
               <br />
               Tap <b className="text-ink">+</b> to add the first expense.
             </>

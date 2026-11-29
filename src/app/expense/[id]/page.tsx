@@ -68,7 +68,7 @@ async function EditExpense({ params, searchParams }: PageProps<"/expense/[id]">)
         <input type="hidden" name="returnTo" value={returnTo} />
         <DeleteButton
           label="Delete expense"
-          confirmText={`Delete "${expense.item}"? This changes everyone's balances.`}
+          confirmText={`Delete "${expense.item}"? It moves to Recently deleted in Settings, where you can restore it.`}
         />
       </form>
     </>
