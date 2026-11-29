@@ -27,8 +27,10 @@ async function Who() {
 
   return (
     <div className="pt-8">
-      <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Hisaab</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Who&apos;s using this phone?</h1>
+      <p className="text-[22px] font-bold tracking-[-0.04em]">
+        hisaab<span className="text-[#9bcc00] dark:text-lime">.</span>
+      </p>
+      <h1 className="mt-6 text-[34px] leading-tight font-semibold tracking-[-0.04em]">Who&apos;s using this phone?</h1>
       <p className="mt-2 mb-8 text-muted">This phone will remember. You can switch any time from the home screen.</p>
       <ul className="space-y-3">
         {members.map((m) => (
@@ -37,7 +39,7 @@ async function Who() {
               <input type="hidden" name="memberId" value={m.id} />
               <button
                 type="submit"
-                className="flex w-full items-center gap-4 rounded-3xl border border-line bg-card p-4 text-left text-lg font-semibold transition hover:border-accent active:scale-[0.99]"
+                className="surface flex w-full items-center gap-4 p-3.5 text-left text-lg font-semibold transition active:scale-[0.98]"
               >
                 <PersonBadge members={members} id={m.id} size={48} />
                 {m.name}

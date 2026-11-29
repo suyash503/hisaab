@@ -45,13 +45,32 @@ export function Money({ paise, className = "" }: { paise: number; className?: st
 export const Avatar = PersonBadge;
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-3xl border border-line bg-card p-5 ${className}`}>{children}</section>;
+  return <section className={`surface p-5 ${className}`}>{children}</section>;
+}
+
+/** The dark statement card (see .hero in globals.css). */
+export function HeroCard({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`hero p-6 ${className}`}>{children}</section>;
+}
+
+/** Small rounded label, e.g. the due date. */
+export function Pill({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "lime" | "warn" }) {
+  const tones = {
+    plain: "bg-card-2 text-muted",
+    lime: "bg-lime text-[#0a0a0b]",
+    warn: "bg-owe text-white",
+  };
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tones[tone]}`}>
+      {children}
+    </span>
+  );
 }
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{children}</h2>
+      <h2 className="text-[13px] font-medium text-muted">{children}</h2>
       {aside}
     </div>
   );
@@ -59,17 +78,17 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 
 export function PageHeader({ title, back, children }: { title: string; back?: string; children?: ReactNode }) {
   return (
-    <header className="mb-5 flex items-center gap-2">
+    <header className="mb-6 flex items-center gap-3">
       {back && (
         <Link
           href={back}
           aria-label="Back"
-          className="-ml-2 grid size-10 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"
+          className="surface grid size-11 shrink-0 place-items-center !rounded-full text-ink transition active:scale-95"
         >
-          <ChevronLeft className="size-6" />
+          <ChevronLeft className="size-5" />
         </Link>
       )}
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-[28px] font-semibold tracking-[-0.03em]">{title}</h1>
       <div className="ml-auto">{children}</div>
     </header>
   );
@@ -78,7 +97,7 @@ export function PageHeader({ title, back, children }: { title: string; back?: st
 export function ErrorNote({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+    <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3.5 text-sm font-medium text-danger">
       {message}
     </p>
   );
@@ -88,10 +107,10 @@ export function ErrorNote({ message }: { message?: string }) {
 export function PageSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" className="animate-pulse space-y-4">
-      <div className="h-8 w-40 rounded-xl bg-line/70" />
-      <div className="h-52 rounded-3xl bg-line/50" />
-      <div className="h-28 rounded-3xl bg-line/40" />
-      <div className="h-64 rounded-3xl bg-line/30" />
+      <div className="h-9 w-36 rounded-full bg-line/80" />
+      <div className="h-64 rounded-[32px] bg-ink/10" />
+      <div className="h-32 rounded-[28px] bg-line/60" />
+      <div className="h-56 rounded-[28px] bg-line/40" />
     </div>
   );
 }

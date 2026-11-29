@@ -7,7 +7,10 @@ import { SubmitButton } from "./buttons";
 import { ErrorNote } from "./ui";
 
 const field =
-  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition focus:border-accent";
+  "w-full rounded-[20px] border-2 border-transparent bg-card px-4 py-3.5 text-base shadow-[var(--shadow)] outline-none transition focus:border-accent";
+/** For inputs that sit inside a card: tinted instead of raised. */
+const insetField =
+  "w-full rounded-[18px] border-2 border-transparent bg-card-2 px-4 py-3 text-base outline-none transition focus:border-accent";
 
 export function SetupForm() {
   const [state, action] = useActionState(setupFlat, undefined);
@@ -15,7 +18,7 @@ export function SetupForm() {
     <form action={action} className="space-y-3">
       {[1, 2, 3].map((n) => (
         <div key={n}>
-          <label htmlFor={`name-${n}`} className="mb-1.5 block text-sm font-semibold text-muted">
+          <label htmlFor={`name-${n}`} className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
             Flatmate {n}
           </label>
           <input id={`name-${n}`} name="name" required maxLength={30} autoComplete="off" className={field} />
@@ -44,7 +47,7 @@ export function RenameForm({ members }: { members: Member[] }) {
             maxLength={30}
             defaultValue={m.name}
             autoComplete="off"
-            className={field}
+            className={insetField}
           />
         </div>
       ))}

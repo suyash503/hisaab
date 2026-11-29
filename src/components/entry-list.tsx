@@ -42,7 +42,7 @@ export function EntryList({
   ].sort((a, b) => b.date.localeCompare(a.date) || b.at.getTime() - a.at.getTime());
 
   if (entries.length === 0) {
-    return <div className="rounded-3xl border border-dashed border-line px-6 py-10 text-center text-muted">{empty}</div>;
+    return <div className="surface px-6 py-10 text-center text-[15px] leading-relaxed text-muted">{empty}</div>;
   }
 
   const days = new Map<ISODate, Entry[]>();
@@ -50,11 +50,11 @@ export function EntryList({
   const back = encodeURIComponent(returnTo);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {[...days].map(([date, list]) => (
         <section key={date}>
-          <h3 className="mb-2 px-1 text-xs font-semibold tracking-wide text-muted uppercase">{dayLabel(date, today)}</h3>
-          <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
+          <h3 className="mb-1.5 px-1 text-[12px] font-medium text-muted">{dayLabel(date, today)}</h3>
+          <ul className="surface overflow-hidden p-1.5">
             {list.map((entry) => {
               if (entry.kind === "expense") {
                 const e = entry.expense;
@@ -64,21 +64,25 @@ export function EntryList({
                   <li key={`e${e.id}`}>
                     <Link
                       href={`/expense/${e.id}?returnTo=${back}`}
-                      className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-card-2 active:bg-card-2"
+                      className="flex items-center gap-3 rounded-[22px] px-2.5 py-2.5 transition hover:bg-card-2 active:bg-card-2"
                     >
-                      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-2xl bg-card-2 text-xl">
+                      <span
+                        aria-hidden
+                        className="grid size-11 shrink-0 place-items-center rounded-full text-[19px]"
+                        style={{ background: `color-mix(in srgb, ${cat.tint} 16%, transparent)` }}
+                      >
                         {cat.emoji}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{e.item}</span>
-                        <span className="block truncate text-[13px] text-muted">
+                        <span className="block truncate text-[15px] font-medium">{e.item}</span>
+                        <span className="block truncate text-[12px] text-muted">
                           {nameOf(members, e.paidBy, meId)} paid · {splitText(e, members, meId)}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <Money paise={e.amountPaise} className="block font-semibold" />
+                        <Money paise={e.amountPaise} className="block text-[15px] font-semibold" />
                         {myShare !== undefined && e.shares.length > 1 && (
-                          <span className="block text-[12px] text-muted">
+                          <span className="block text-[11px] text-muted">
                             yours <Money paise={myShare} />
                           </span>
                         )}
@@ -92,20 +96,20 @@ export function EntryList({
                 <li key={`s${s.id}`}>
                   <Link
                     href={`/settle/${s.id}?returnTo=${back}`}
-                    className="flex items-center gap-3 bg-accent-soft/50 px-4 py-3.5 transition hover:bg-accent-soft"
+                    className="flex items-center gap-3 rounded-[22px] px-2.5 py-2.5 transition hover:bg-card-2"
                   >
-                    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-soft text-xl">
+                    <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-[19px]">
                       💸
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 truncate font-medium">
+                      <span className="flex items-center gap-1.5 truncate text-[15px] font-medium">
                         {nameOf(members, s.fromMember, meId)}
                         <ArrowRight className="size-3.5 text-muted" />
                         {nameOf(members, s.toMember, meId)}
                       </span>
-                      <span className="block text-[13px] text-muted">paid back</span>
+                      <span className="block text-[12px] text-muted">paid back</span>
                     </span>
-                    <Money paise={s.amountPaise} className="shrink-0 font-semibold text-get" />
+                    <Money paise={s.amountPaise} className="shrink-0 text-[15px] font-semibold text-get" />
                   </Link>
                 </li>
               );

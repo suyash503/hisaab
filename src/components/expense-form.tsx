@@ -20,9 +20,9 @@ export interface ExpenseInitial {
   spentOn: string;
 }
 
-const label = "mb-2 block text-sm font-semibold text-muted";
+const label = "mb-2 block px-1 text-[13px] font-medium text-muted";
 const field =
-  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition focus:border-accent";
+  "w-full rounded-[20px] border-2 border-transparent bg-card px-4 py-3.5 text-base shadow-[var(--shadow)] outline-none transition focus:border-accent";
 
 export function ExpenseForm({
   members,
@@ -69,8 +69,8 @@ export function ExpenseForm({
         <label htmlFor="amount" className={label}>
           Amount
         </label>
-        <div className="flex items-center rounded-3xl border border-line bg-card px-5 focus-within:border-accent">
-          <span className="text-3xl font-semibold text-muted">₹</span>
+        <div className="flex items-center rounded-[28px] border-2 border-transparent bg-card px-5 shadow-[var(--shadow)] focus-within:border-accent">
+          <span className="text-3xl font-medium text-muted">₹</span>
           <input
             id="amount"
             name="amount"
@@ -81,7 +81,7 @@ export function ExpenseForm({
             autoFocus={!initial}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="num w-full bg-transparent px-2 py-4 text-4xl font-semibold outline-none placeholder:text-line"
+            className="display w-full bg-transparent px-2 py-5 text-[44px] outline-none placeholder:text-line"
           />
         </div>
       </div>
@@ -92,7 +92,7 @@ export function ExpenseForm({
           {CATEGORIES.map((c) => (
             <label
               key={c.id}
-              className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-2 text-sm font-medium transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent"
+              className="cursor-pointer rounded-full bg-card px-3.5 py-2.5 shadow-[var(--shadow)] text-sm font-medium transition has-checked:bg-accent has-checked:text-accent-ink"
             >
               <input
                 type="radio"
@@ -130,7 +130,7 @@ export function ExpenseForm({
           {members.map((m) => (
             <label
               key={m.id}
-              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-3 text-sm font-medium transition has-checked:border-accent has-checked:bg-accent-soft"
+              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-[20px] bg-card px-2 py-3 shadow-[var(--shadow)] text-sm font-medium transition has-checked:bg-accent has-checked:text-accent-ink"
             >
               <input
                 type="radio"
@@ -155,7 +155,7 @@ export function ExpenseForm({
             return (
               <label
                 key={m.id}
-                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-3 text-sm font-medium transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent"
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[20px] bg-card px-2 py-3 shadow-[var(--shadow)] text-sm font-medium transition has-checked:bg-accent has-checked:text-accent-ink"
               >
                 <input
                   type="checkbox"

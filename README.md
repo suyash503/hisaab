@@ -6,8 +6,8 @@ Built for my own flat: three flatmates, one link, no accounts.
 
 <p align="center">
   <img src="docs/screenshots/home.jpg" alt="Home screen: the open hisaab's spending per person and who owes whom" width="260" />
-  <img src="docs/screenshots/clear-hisaab-dark.jpg" alt="Clear hisaab confirmation in dark mode" width="260" />
-  <img src="docs/screenshots/history.jpg" alt="A cleared hisaab in History with category breakdown" width="260" />
+  <img src="docs/screenshots/welcome.jpg" alt="Launch pop-up: Paisa fek tamasha dekh" width="260" />
+  <img src="docs/screenshots/history-dark.jpg" alt="A cleared hisaab in History, dark mode, with category breakdown" width="260" />
 </p>
 
 ## What it does
@@ -19,7 +19,7 @@ Built for my own flat: three flatmates, one link, no accounts.
 - **Clear hisaab, whenever you're ready.** Nothing resets on its own: if settling up slips past the 28th, the totals stay put. *Clear hisaab* shows the final totals, records the pending payments, and starts a fresh hisaab. Every cleared hisaab stays in History with a category breakdown.
 - **Editable history that can't be lost by accident.** Anyone can fix an entry, and each one shows who added and last edited it. Deleting only hides it: *Settings → Recently deleted* brings it back.
 - **Backups.** *Settings → Backup* downloads everything (JSON) or a spreadsheet (CSV), and `npm run restore` loads a backup into a fresh database.
-- **Feels like an app.** Mobile-first, light and dark mode, "Add to Home screen" installable, refreshes when you come back to it. Every launch opens with the flat's motto: *"Paisa fek, tamasha dekh"*.
+- **Feels like an app.** A monochrome look with one lime accent, a dark statement card for the numbers that matter, a floating tab bar, light and dark mode, "Add to Home screen" installable, refreshes when you come back to it. Every launch opens with the flat's motto: *"Paisa fek, tamasha dekh"*.
 - **No accounts.** Each phone picks "who am I" once. An optional shared flat code keeps strangers out.
 
 ## How the money works

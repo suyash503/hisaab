@@ -86,14 +86,14 @@ async function Settings({ searchParams }: PageProps<"/settings">) {
           <a
             href="/api/backup"
             download
-            className="flex items-center justify-center gap-2 rounded-2xl bg-accent px-3 py-3 text-sm font-semibold text-accent-ink"
+            className="flex items-center justify-center gap-2 rounded-full bg-accent px-3 py-3 text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
           >
             <Download className="size-4" /> Full backup
           </a>
           <a
             href="/api/backup?format=csv"
             download
-            className="flex items-center justify-center gap-2 rounded-2xl border border-line px-3 py-3 text-sm font-semibold"
+            className="flex items-center justify-center gap-2 rounded-full bg-card-2 px-3 py-3 text-sm font-semibold transition active:scale-[0.98]"
           >
             <Sheet className="size-4" /> Excel (CSV)
           </a>
@@ -111,9 +111,9 @@ async function Settings({ searchParams }: PageProps<"/settings">) {
         {deletedItems.length === 0 ? (
           <p className="text-[15px] text-muted">Nothing deleted. Deleted entries land here so they can be restored.</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="-mx-1 space-y-1">
             {deletedItems.map((d) => (
-              <li key={`${d.kind}${d.id}`} className="flex items-center gap-3 py-3">
+              <li key={`${d.kind}${d.id}`} className="flex items-center gap-3 rounded-[18px] px-1 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{d.title}</span>
                   <span className="block text-[13px] text-muted">
@@ -124,7 +124,7 @@ async function Settings({ searchParams }: PageProps<"/settings">) {
                   <input type="hidden" name="id" value={d.id} />
                   <button
                     type="submit"
-                    className="flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-accent"
+                    className="flex items-center gap-1 rounded-full bg-card-2 px-3.5 py-2 text-sm font-semibold transition active:scale-95"
                   >
                     <RotateCcw className="size-4" /> Restore
                   </button>

@@ -1,6 +1,6 @@
 import { EntryList } from "@/components/entry-list";
 import { SpendSummary } from "@/components/spend-summary";
-import { Card, Money, nameOf, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
+import { Card, HeroCard, Money, nameOf, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { CATEGORIES } from "@/lib/categories";
 import { todayIST } from "@/lib/cycle";
 import { getExpensesInPeriod, getOpenPeriod, getPeriods, getSettlementsInPeriod } from "@/lib/data";
@@ -63,7 +63,7 @@ async function History({ searchParams }: PageProps<"/history">) {
   const href = (p: { id: number; closedAt: Date | null }) => (p.closedAt ? `/history?period=${p.id}` : "/history");
 
   const navBtn =
-    "grid size-10 place-items-center rounded-full border border-line bg-card text-ink transition hover:bg-card-2";
+    "surface grid size-11 place-items-center !rounded-full text-ink transition active:scale-95";
 
   return (
     <div className="space-y-5">
@@ -78,7 +78,7 @@ async function History({ searchParams }: PageProps<"/history">) {
           </span>
         )}
         <div className="text-center">
-          <p className="text-lg font-semibold">{periodLabel(period, today)}</p>
+          <p className="text-[17px] font-semibold tracking-tight">{periodLabel(period, today)}</p>
           <p className="text-xs text-muted">
             {isCurrent
               ? "Current hisaab, still open"
@@ -102,9 +102,9 @@ async function History({ searchParams }: PageProps<"/history">) {
         </p>
       )}
 
-      <Card>
-        <SpendSummary members={members} meId={me.id} spend={spend} />
-      </Card>
+      <HeroCard>
+        <SpendSummary members={members} meId={me.id} spend={spend} label={isCurrent ? "Spent so far" : "Total spent"} />
+      </HeroCard>
 
       {byCategory.length > 0 && (
         <Card>
@@ -118,8 +118,8 @@ async function History({ searchParams }: PageProps<"/history">) {
                   </span>
                   <Money paise={c.paise} className="font-semibold" />
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${(c.paise / top) * 100}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-card-2" aria-hidden>
+                  <div className="h-full rounded-full" style={{ width: `${(c.paise / top) * 100}%`, background: c.tint }} />
                 </div>
               </li>
             ))}

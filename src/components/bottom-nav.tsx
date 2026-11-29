@@ -21,9 +21,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(14px,env(safe-area-inset-bottom))]"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5 pb-2">
+      <ul className="pointer-events-auto mx-auto grid h-16 max-w-[400px] grid-cols-5 items-center rounded-full bg-[#0e0e10]/92 px-1.5 text-white shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)] ring-1 ring-white/10 backdrop-blur-xl">
         {items.map(({ href, label, icon: Icon, primary }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           if (primary) {
@@ -32,9 +32,9 @@ export function BottomNav() {
                 <Link
                   href={href}
                   aria-label="Add expense"
-                  className="-mt-6 grid size-14 place-items-center rounded-2xl bg-accent text-accent-ink shadow-lg shadow-black/15 transition active:scale-95"
+                  className="grid size-12 place-items-center rounded-full bg-lime text-[#0a0a0b] shadow-[0_0_24px_-4px_rgb(212_255_63/0.6)] transition active:scale-90"
                 >
-                  <Icon className="size-7" strokeWidth={2.25} />
+                  <Icon className="size-6" strokeWidth={2.6} />
                 </Link>
               </li>
             );
@@ -44,12 +44,13 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition ${
-                  active ? "text-accent" : "text-muted hover:text-ink"
+                aria-label={label}
+                className={`flex flex-col items-center gap-1 py-1 text-[10px] font-medium transition ${
+                  active ? "text-white" : "text-white/45 hover:text-white/80"
                 }`}
               >
-                <Icon className="size-5" strokeWidth={active ? 2.4 : 1.9} />
-                {label}
+                <Icon className="size-[22px]" strokeWidth={active ? 2.3 : 1.8} />
+                <span className={`size-1 rounded-full ${active ? "bg-lime" : "bg-transparent"}`} />
               </Link>
             </li>
           );

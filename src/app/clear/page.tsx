@@ -1,6 +1,6 @@
 import { ClearHisaabForm } from "@/components/simple-forms";
 import { SpendSummary } from "@/components/spend-summary";
-import { Avatar, Card, Money, nameOf, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
+import { Avatar, Card, HeroCard, Money, nameOf, PageHeader, PageSkeleton, SectionTitle } from "@/components/ui";
 import { todayIST } from "@/lib/cycle";
 import { getExpensesInPeriod, getNetBalances, getOpenPeriod } from "@/lib/data";
 import { simplifyDebts, spendByMember } from "@/lib/ledger";
@@ -42,10 +42,9 @@ async function Clear() {
       </p>
       {due.overdue && <p className="text-sm font-medium text-owe">{due.text}</p>}
 
-      <Card>
-        <SectionTitle>Final totals</SectionTitle>
-        <SpendSummary members={members} meId={me.id} spend={spendByMember(ids, periodExpenses)} />
-      </Card>
+      <HeroCard>
+        <SpendSummary members={members} meId={me.id} spend={spendByMember(ids, periodExpenses)} label="Final totals" />
+      </HeroCard>
 
       <Card>
         <SectionTitle>Marked as paid when you clear</SectionTitle>

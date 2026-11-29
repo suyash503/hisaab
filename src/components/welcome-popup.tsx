@@ -43,7 +43,7 @@ export function WelcomePopup() {
       onClick={(e) => {
         if (e.target === ref.current) close(); // tap outside the card closes it
       }}
-      className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-[2rem] border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-sm open:animate-[pop_.35s_cubic-bezier(.2,1.4,.4,1)]"
+      className="hero m-auto w-[min(22rem,calc(100%-2rem))] border-0 p-0 backdrop:bg-black/60 backdrop:backdrop-blur-md open:animate-[pop_.4s_cubic-bezier(.2,1.4,.4,1)]"
     >
       <div className="px-7 pt-9 pb-7 text-center">
         <div aria-hidden className="relative mx-auto mb-5 h-20 w-24">
@@ -51,16 +51,16 @@ export function WelcomePopup() {
           <span className="absolute top-3 right-0 animate-[toss_1.4s_ease-in-out_.25s_infinite] text-4xl">💸</span>
           <span className="absolute bottom-0 left-8 animate-[toss_1.4s_ease-in-out_.5s_infinite] text-3xl">🪙</span>
         </div>
-        <h2 id="welcome-title" className="text-[2rem] leading-[1.1] font-bold tracking-tight">
+        <h2 id="welcome-title" className="text-[34px] leading-[1.05] font-bold tracking-[-0.04em]">
           Paisa fek
           <br />
-          <span className="text-accent">tamasha dekh</span>
+          <span className="text-lime">tamasha dekh</span>
         </h2>
         <button
           type="button"
           autoFocus
           onClick={close}
-          className="mt-7 h-12 w-full rounded-2xl bg-accent text-base font-semibold text-accent-ink transition active:scale-[0.98]"
+          className="mt-8 h-13 w-full rounded-full bg-lime text-[15px] font-semibold text-[#0a0a0b] transition active:scale-[0.97]"
         >
           Dekhte hain 👀
         </button>

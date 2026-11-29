@@ -24,8 +24,10 @@ async function Setup() {
 
   return (
     <div className="pt-8">
-      <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Hisaab</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Who lives here?</h1>
+      <p className="text-[22px] font-bold tracking-[-0.04em]">
+        hisaab<span className="text-[#9bcc00] dark:text-lime">.</span>
+      </p>
+      <h1 className="mt-6 text-[34px] leading-tight font-semibold tracking-[-0.04em]">Who lives here?</h1>
       <p className="mt-2 mb-8 text-muted">
         Add the three flatmates once. Everyone opens the same link on their phone and picks their name.
       </p>
