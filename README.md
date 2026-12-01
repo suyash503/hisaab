@@ -85,6 +85,7 @@ Share the URL with your flatmates. Each one opens it, picks their name, and adds
 
 - Data lives in Postgres (Neon), not on anyone's phone. Clearing a phone's browser data only means picking your name again.
 - *Settings → Backup* downloads a full JSON copy at any time.
+- For automatic copies, a scheduled GitHub Action in a separate **private** repo can dump the database nightly to dated JSON files in the same format (needs `DATABASE_URL` as an Actions secret).
 - To restore, into an **empty** database only (it refuses to overwrite one that has data):
 
 ```bash
