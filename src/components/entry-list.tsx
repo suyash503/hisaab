@@ -51,8 +51,9 @@ export function EntryList({
 
   return (
     <div className="space-y-4">
-      {[...days].map(([date, list]) => (
-        <section key={date}>
+      {[...days].map(([date, list], i) => (
+        // Day groups come in one after another; past the fifth they're already off screen.
+        <section key={date} className="rise" style={{ animationDelay: `${120 + Math.min(i, 5) * 50}ms` }}>
           <h3 className="mb-1.5 px-1 text-[12px] font-medium text-muted">{dayLabel(date, today)}</h3>
           <ul className="surface overflow-hidden p-1.5">
             {list.map((entry) => {

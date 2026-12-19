@@ -1,19 +1,8 @@
 import type { Member } from "@/db/schema";
 import type { SpendSummary as Summary } from "@/lib/ledger";
-import { formatINR } from "@/lib/money";
 import type { ReactNode } from "react";
+import { CountUpAmount } from "./count-up";
 import { Avatar, colorOf, Money } from "./ui";
-
-/** ₹2,737.50 → big "₹2,737" + small ".50", the way banking apps show balances. */
-export function BigAmount({ paise, className = "" }: { paise: number; className?: string }) {
-  const [whole, fraction] = formatINR(paise).split(".");
-  return (
-    <span className={`display block ${className}`}>
-      {whole}
-      {fraction && <span className="text-[0.5em] font-medium opacity-60">.{fraction}</span>}
-    </span>
-  );
-}
 
 /** Who paid how much in a hisaab: the headline numbers of the app. */
 export function SpendSummary({
@@ -37,23 +26,27 @@ export function SpendSummary({
         <p className="text-[13px] font-medium text-muted">{label}</p>
         {aside}
       </div>
-      <BigAmount paise={total} className="mt-2 text-[44px]" />
+      <CountUpAmount paise={total} className="mt-2 text-[44px]" />
 
       {/* Who paid what share of the total: one rounded segment per flatmate */}
       <div className="mt-5 flex h-2 gap-1" aria-hidden>
         {total === 0 ? (
           <span className="flex-1 rounded-full bg-line" />
         ) : (
-          members.map((m) => {
-            const paid = spend.get(m.id)?.paidPaise ?? 0;
-            return paid > 0 ? (
+          members
+            .filter((m) => (spend.get(m.id)?.paidPaise ?? 0) > 0)
+            .map((m, i) => (
+              // Each segment grows in from its left edge, one after another.
               <span
                 key={m.id}
-                className="rounded-full"
-                style={{ flexGrow: paid, background: colorOf(members, m.id) }}
+                className="grow-x rounded-full"
+                style={{
+                  flexGrow: spend.get(m.id)!.paidPaise,
+                  background: colorOf(members, m.id),
+                  animationDelay: `${180 + i * 90}ms`,
+                }}
               />
-            ) : null;
-          })
+            ))
         )}
       </div>
 

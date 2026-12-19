@@ -1,9 +1,18 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { getDb, type DB } from "@/db";
 import { expenses, expenseShares, members, periods, settlements, type Period } from "@/db/schema";
 import type { ISODate } from "./cycle";
-import { emptyTotals, netFromTotals, type MemberId, type MemberTotals, type Share } from "./ledger";
+import {
+  emptyTotals,
+  netFromTotals,
+  pairwiseAcrossPeriods,
+  type DirectDebt,
+  type MemberId,
+  type MemberTotals,
+  type Share,
+  type Transfer,
+} from "./ledger";
 
 export async function getMembers() {
   const db = await getDb();
@@ -90,6 +99,47 @@ export async function getNetBalances(
 }
 
 // ---------- entries ----------
+
+/**
+ * What each pair of flatmates owes each other directly. Worked out per hisaab and
+ * then added up, so a cleared hisaab leaves nothing behind (see pairwiseAcrossPeriods).
+ */
+export async function getPairwiseDebts(): Promise<Transfer[]> {
+  const db = await getDb();
+  const total = (col: Parameters<typeof sql>[1]) => sql<number>`coalesce(sum(${col}), 0)`.mapWith(Number);
+  const [shares, paidBack] = await Promise.all([
+    // Each share of an expense is owed to whoever paid for it.
+    db
+      .select({
+        periodId: expenses.periodId,
+        debtor: expenseShares.memberId,
+        creditor: expenses.paidBy,
+        paise: total(expenseShares.sharePaise),
+      })
+      .from(expenseShares)
+      .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
+      .where(and(isNull(expenses.deletedAt), ne(expenseShares.memberId, expenses.paidBy)))
+      .groupBy(expenses.periodId, expenseShares.memberId, expenses.paidBy),
+    // Money handed over makes the receiver owe it back.
+    db
+      .select({
+        periodId: settlements.periodId,
+        debtor: settlements.toMember,
+        creditor: settlements.fromMember,
+        paise: total(settlements.amountPaise),
+      })
+      .from(settlements)
+      .where(isNull(settlements.deletedAt))
+      .groupBy(settlements.periodId, settlements.toMember, settlements.fromMember),
+  ]);
+  const byPeriod = new Map<number, DirectDebt[]>();
+  for (const r of [...shares, ...paidBack]) {
+    const list = byPeriod.get(r.periodId) ?? [];
+    list.push({ debtor: r.debtor, creditor: r.creditor, amountPaise: r.paise });
+    byPeriod.set(r.periodId, list);
+  }
+  return pairwiseAcrossPeriods([...byPeriod.values()]);
+}
 
 export interface ExpenseRow {
   id: number;

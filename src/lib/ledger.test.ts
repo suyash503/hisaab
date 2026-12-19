@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { netBalances, simplifyDebts, spendByMember, splitEqually } from "./ledger";
+import { directDebts, netBalances, pairwiseAcrossPeriods, pairwiseDebts, simplifyDebts, spendByMember, splitEqually } from "./ledger";
 
 const A = 1, B = 2, C = 3;
 
@@ -90,6 +90,98 @@ describe("simplifyDebts", () => {
       after.set(t.to, after.get(t.to)! - t.amountPaise);
     }
     expect([...after.values()].every((v) => v === 0)).toBe(true);
+  });
+});
+
+describe("pairwiseDebts", () => {
+  const pair = (expenses: Parameters<typeof directDebts>[0], settlements: Parameters<typeof directDebts>[1] = []) =>
+    pairwiseDebts(directDebts(expenses, settlements));
+
+  it("shows a debt between two people that simplifying would hide", () => {
+    // B paid ₹300 and C paid ₹900, both split three ways.
+    // A owes B ₹100 and C ₹300; B owes C ₹300 but C owes B ₹100, so B owes C ₹200.
+    const expenses = [
+      { paidBy: B, amountPaise: 30000, shares: splitEqually(30000, [A, B, C]) },
+      { paidBy: C, amountPaise: 90000, shares: splitEqually(90000, [A, B, C]) },
+    ];
+    expect(pair(expenses)).toEqual([
+      { from: A, to: B, amountPaise: 10000 },
+      { from: A, to: C, amountPaise: 30000 },
+      { from: B, to: C, amountPaise: 20000 },
+    ]);
+    // Simplified, A and B never pay each other: the A–B debt is routed through C.
+    expect(simplifyDebts(netBalances([A, B, C], expenses, []))).toEqual([
+      { from: A, to: C, amountPaise: 40000 },
+      { from: B, to: C, amountPaise: 10000 },
+    ]);
+  });
+
+  it("agrees with everyone's net balance", () => {
+    const expenses = [
+      { paidBy: A, amountPaise: 12345, shares: splitEqually(12345, [A, B, C]) },
+      { paidBy: B, amountPaise: 6000, shares: splitEqually(6000, [B, C]) },
+      { paidBy: C, amountPaise: 999, shares: splitEqually(999, [A, C]) },
+    ];
+    const settlements = [{ fromMember: B, toMember: A, amountPaise: 2000 }];
+    const net = netBalances([A, B, C], expenses, settlements);
+    const fromPairs = new Map([[A, 0], [B, 0], [C, 0]]);
+    for (const t of pair(expenses, settlements)) {
+      fromPairs.set(t.to, fromPairs.get(t.to)! + t.amountPaise);
+      fromPairs.set(t.from, fromPairs.get(t.from)! - t.amountPaise);
+    }
+    expect(fromPairs).toEqual(net);
+  });
+
+  it("cancels a circle of debts", () => {
+    // A owes B ₹100, B owes C ₹100, C owes A ₹100: nobody owes anything.
+    const expenses = [
+      { paidBy: B, amountPaise: 10000, shares: [{ memberId: A, sharePaise: 10000 }] },
+      { paidBy: C, amountPaise: 10000, shares: [{ memberId: B, sharePaise: 10000 }] },
+      { paidBy: A, amountPaise: 10000, shares: [{ memberId: C, sharePaise: 10000 }] },
+    ];
+    expect(pair(expenses)).toEqual([]);
+  });
+
+  it("is all zero once the simplified payments are made", () => {
+    const expenses = [
+      { paidBy: B, amountPaise: 30000, shares: splitEqually(30000, [A, B, C]) },
+      { paidBy: C, amountPaise: 90000, shares: splitEqually(90000, [A, B, C]) },
+    ];
+    const paidBack = simplifyDebts(netBalances([A, B, C], expenses, [])).map((t) => ({
+      fromMember: t.from,
+      toMember: t.to,
+      amountPaise: t.amountPaise,
+    }));
+    expect(pair(expenses, paidBack)).toEqual([]);
+  });
+
+  it("lets a repayment between two people clear just that pair", () => {
+    const expenses = [{ paidBy: A, amountPaise: 30000, shares: splitEqually(30000, [A, B, C]) }];
+    expect(pair(expenses, [{ fromMember: B, toMember: A, amountPaise: 10000 }])).toEqual([
+      { from: C, to: A, amountPaise: 10000 },
+    ]);
+  });
+});
+
+describe("pairwiseAcrossPeriods", () => {
+  it("ignores how an earlier, cleared hisaab was paid off", () => {
+    // Hisaab 1: A paid ₹300 and C paid ₹900, split three ways, then cleared the
+    // simplified way (B and C each pay A or C, never along the original pairs).
+    const first = [
+      { paidBy: A, amountPaise: 30000, shares: splitEqually(30000, [A, B, C]) },
+      { paidBy: C, amountPaise: 90000, shares: splitEqually(90000, [A, B, C]) },
+    ];
+    const cleared = simplifyDebts(netBalances([A, B, C], first, [])).map((t) => ({
+      fromMember: t.from,
+      toMember: t.to,
+      amountPaise: t.amountPaise,
+    }));
+    // Hisaab 2: B paid ₹600 for A and B.
+    const second = [{ paidBy: B, amountPaise: 60000, shares: splitEqually(60000, [A, B]) }];
+
+    expect(pairwiseAcrossPeriods([directDebts(first, cleared), directDebts(second, [])])).toEqual([
+      { from: A, to: B, amountPaise: 30000 },
+    ]);
   });
 });
 

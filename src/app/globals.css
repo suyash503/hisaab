@@ -25,6 +25,10 @@
   --p2: #20b2a2;
   --p3: #8a74ff;
   --shadow: 0 1px 0 rgb(0 0 0 / 0.03), 0 18px 40px -28px rgb(0 0 0 / 0.35);
+
+  /* Motion: things arrive decelerating; the switch thumb overshoots a touch, like a spring. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -171,13 +175,68 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 .rise {
-  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise 0.45s var(--ease-out) both;
 }
+
+/* Spend bar segments grow in from their left edge. */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+.grow-x {
+  transform-origin: left center;
+  animation: grow-x 0.7s var(--ease-out) both;
+}
+
+/* The lime thumb of the "Each pair / Fewest payments" switch. */
+.seg-thumb {
+  transition: transform 0.32s var(--ease-spring);
+}
+
+/* "Everyone's square": the badge pops, then its tick draws itself. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: pop-in 0.4s var(--ease-spring) 0.15s both;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw 0.45s var(--ease-out) 0.4s forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog,
   dialog *,
-  .rise {
+  .rise,
+  .grow-x,
+  .pop-in,
+  .draw path {
     animation: none !important;
+  }
+  .draw path {
+    stroke-dashoffset: 0;
+  }
+  .seg-thumb,
+  .seg-thumb ~ button {
+    transition: none;
   }
 }
 @media (prefers-color-scheme: dark) {
